@@ -57,15 +57,23 @@ class ReportControllerTest extends TestCase
         $coverageResponse->assertOk();
         $coverageResponse->assertViewHas('coverageRows');
 
-        $translatedResponse = $this->get('en/admin/reports/ddl/data?type=translated_adopted&language=all', [
+        $translatedResponse = $this->get('en/admin/reports/ddl/data?type=translated_resources&language=all', [
             'X-Requested-With' => 'XMLHttpRequest',
         ]);
 
         $translatedResponse->assertOk();
         $translatedResponse->assertViewHasAll([
             'translatedCount',
-            'adoptedCount',
             'translatedLanguagePairs',
+        ]);
+
+        $adoptedResponse = $this->get('en/admin/reports/ddl/data?type=adopted_resources&language=all', [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $adoptedResponse->assertOk();
+        $adoptedResponse->assertViewHasAll([
+            'adoptedCount',
             'adoptedLanguagePairs',
         ]);
 

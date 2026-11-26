@@ -78,7 +78,8 @@
                             <select class="form-control" id="report-type" data-url="{{ route('ddl-report.data') }}">
                                 <option value="unique_resources">Unique uploaded resources</option>
                                 <option value="subject_coverage">Subject area coverage</option>
-                                <option value="translated_adopted">Translated and adopted resources</option>
+                                <option value="translated_resources">Translated resources</option>
+                                <option value="adopted_resources">Adopted resources</option>
                                 <option value="partner_contributions">Partner-contributed resources</option>
                             </select>
                         </div>

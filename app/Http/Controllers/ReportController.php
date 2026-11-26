@@ -28,7 +28,7 @@ class ReportController extends Controller
         $supportedLocales = \LaravelLocalization::getSupportedLocales();
 
         $validationRules = [
-            'type' => 'required|in:unique_resources,subject_coverage,translated_adopted,partner_contributions',
+            'type' => 'required|in:unique_resources,subject_coverage,translated_resources,adopted_resources,partner_contributions',
             'language' => 'required|in:all,'.implode(',', array_keys($supportedLocales)),
             'date_from' => 'nullable|required_with:date_to|date_format:Y-m-d',
             'date_to' => 'nullable|required_with:date_from|date_format:Y-m-d',
@@ -49,8 +49,10 @@ class ReportController extends Controller
 
         if ($type == 'unique_resources') {
             return $this->uniqueResourcesReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo);
-        } elseif ($type == 'translated_adopted') {
-            return $this->translatedAdoptedReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo);
+        } elseif ($type == 'translated_resources') {
+            return $this->translatedResourcesReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo);
+        } elseif ($type == 'adopted_resources') {
+            return $this->adoptedResourcesReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo);
         } elseif ($type == 'partner_contributions') {
             return $this->partnerContributionsReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo);
         }
@@ -69,16 +71,11 @@ class ReportController extends Controller
         return view('admin.reports.ddl_resource_report_data', compact('type', 'languageName', 'totalResources', 'resourcesByLanguage', 'resourcesBySubject', 'resourcesByType'));
     }
 
-    private function translatedAdoptedReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo): View
+    private function translatedResourcesReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo): View
     {
         $translated = Resource::whereNotNull('tnid')->whereColumn('tnid', '!=', 'id');
         $translated = $this->applyDdlFilters($translated, $selectedLanguage, $dateFrom, $dateTo);
-
-        $adopted = Resource::where('primary_tnid', true);
-        $adopted = $this->applyDdlFilters($adopted, $selectedLanguage, $dateFrom, $dateTo);
-
         $translatedCount = (clone $translated)->count();
-        $adoptedCount = (clone $adopted)->count();
 
         $translatedLanguagePairs = DB::table('resources AS translated')
             ->join('resources AS original', 'original.id', '=', 'translated.tnid')
@@ -88,6 +85,20 @@ class ReportController extends Controller
             ->selectRaw('original.language AS from_language, translated.language AS to_language, COUNT(DISTINCT translated.id) AS total')
             ->groupBy('original.language', 'translated.language')
             ->get();
+
+        return view('admin.reports.ddl_resource_report_data', compact(
+            'type',
+            'languageName',
+            'translatedCount',
+            'translatedLanguagePairs'
+        ));
+    }
+
+    private function adoptedResourcesReport($type, $languageName, $selectedLanguage, $dateFrom, $dateTo): View
+    {
+        $adopted = Resource::where('primary_tnid', true);
+        $adopted = $this->applyDdlFilters($adopted, $selectedLanguage, $dateFrom, $dateTo);
+        $adoptedCount = (clone $adopted)->count();
 
         $adoptedLanguagePairs = DB::table('resources AS original')
             ->join('resources AS translated', 'translated.tnid', '=', 'original.id')
@@ -102,9 +113,7 @@ class ReportController extends Controller
         return view('admin.reports.ddl_resource_report_data', compact(
             'type',
             'languageName',
-            'translatedCount',
             'adoptedCount',
-            'translatedLanguagePairs',
             'adoptedLanguagePairs'
         ));
     }
