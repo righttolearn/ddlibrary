@@ -1,0 +1,11 @@
+@if ($type == 'unique_resources')
+    @include('admin.reports.partials.unique_resources')
+@elseif ($type == 'subject_coverage')
+    @include('admin.reports.partials.subject_coverage')
+@elseif ($type == 'translated_resources')
+    @include('admin.reports.partials.translated_resources')
+@elseif ($type == 'adopted_resources')
+    @include('admin.reports.partials.adopted_resources')
+@elseif ($type == 'partner_contributions')
+    @include('admin.reports.partials.partner_contributions')
+@endif
