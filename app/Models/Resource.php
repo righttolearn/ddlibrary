@@ -590,19 +590,24 @@ class Resource extends Model
             ->get();
     }
 
-    public function updateResourceCounter($data): int
+    public function updateResourceCounter($data): ?int
     {
         $agent = new Agent;
-
+    
+        if ($agent->isBot()) {
+            return null; // don't count bot views
+        }
+    
         return DB::table('resource_views')->insertGetId([
-            'resource_id' => $data['resource_id'],
-            'user_id' => $data['userid'],
-            'ip' => $data['ip'],
-            'is_bot' => $agent->isBot(),
-            'browser_name' => $data['browser_name'],
-            'browser_version' => $data['browser_version'],
-            'platform' => $data['platform'],
-            'created_at' => \Illuminate\Support\Carbon::now(),
+            'resource_id'     => $data['resource_id'],
+            'user_id'         => $data['userid'],
+            'ip'              => mb_substr((string) $data['ip'], 0, 64),
+            'is_bot'          => 0,
+            'browser_name'    => mb_substr((string) $data['browser_name'], 0, 64),
+            'browser_version' => mb_substr((string) $data['browser_version'], 0, 64),
+            'platform'        => mb_substr((string) $data['platform'], 0, 64),
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
     }
 
