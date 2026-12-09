@@ -92,6 +92,15 @@ class LoginController extends Controller implements HasMiddleware
 
             return redirect()->route('login.google')
                 ->withErrors(['google' => 'Something went wrong logging you in with Google. Please try again.']);
+        } catch (ClientException $e) {
+            Log::warning('Google OAuth token exchange failed', [
+                'status'     => $e->getResponse()?->getStatusCode(),
+                'body'       => (string) $e->getResponse()?->getBody(),
+                'ip'         => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+        
+            return redirect('/login')->with('error', __('Your Google login session expired or was already used. Please try again.'));
         }
 
         $user = DB::table('users')->where('provider_id', $googleUser->id)->first();
