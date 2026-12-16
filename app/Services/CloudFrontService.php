@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use Aws\CloudFront\CloudFrontClient;
+use Aws\CloudFront\UrlSigner;
+use Illuminate\Support\Facades\Cache;
 
 class CloudFrontService
 {
@@ -26,17 +28,15 @@ class CloudFrontService
         $this->privateKeyPath = base_path(config('services.cloudfront.private_key_path'));
     }
 
-    public function signedUrl(string $path, int $expiresInSeconds = 3600, $forceDownload = false): string
+    public function signedUrl(string $path, int $expiresInSeconds = 2592000, $forceDownload = false): string // 30 days
     {
-        $expires = time() + $expiresInSeconds;
-
-        $unsignedUrl = sprintf('https://%s/%s', $this->domain, ltrim($path, '/'));
-
-        return $this->client->getSignedUrl([
-            'url' => $unsignedUrl,
-            'expires' => $expires,
-            'key_pair_id' => $this->keyPairId,
-            'private_key' => $this->privateKeyPath,
-        ]);
+        $path = ltrim($path, '/');
+    
+        return Cache::remember(
+            "cf_url:{$expiresInSeconds}:{$path}",
+            intdiv($expiresInSeconds, 2), // reuse for 15 days
+            fn () => (new UrlSigner($this->keyPairId, $this->privateKeyPath))
+                ->getSignedUrl("https://{$this->domain}/{$path}", time() + $expiresInSeconds)
+        );
     }
 }
