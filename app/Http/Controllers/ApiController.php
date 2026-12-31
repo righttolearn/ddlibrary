@@ -444,24 +444,14 @@ class ApiController extends Controller
     }
 
     // Send Resource Attachment
-    public function getFile($fileId): BinaryFileResponse
+    public function getFile($fileId): \Illuminate\Http\RedirectResponse
     {
-
-        $resourceAttachment = ResourceAttachment::where('id', $fileId)->firstOrFail();
-        try {
-            $file = Storage::disk('s3')->get('resources/'.$resourceAttachment->file_name);
-        } catch (FileNotFoundException $e) {
-            Log::error($e);
-            abort(404);
-        }
-        $temp_file = tempnam(
-            sys_get_temp_dir(), $resourceAttachment->file_name.'_'
-        );
-        file_put_contents($temp_file, $file);
-
-        return response()
-            ->download($temp_file, $resourceAttachment->file_name, [], 'inline')
-            ->deleteFileAfterSend();
+        $resourceAttachment = ResourceAttachment::findOrFail($fileId);
+        $path = 'resources/'.$resourceAttachment->file_name;
+    
+        abort_unless(Storage::disk('s3')->exists($path), 404);
+    
+        return redirect()->away(getFile($path));
     }
 
     private function getUserName($email)
